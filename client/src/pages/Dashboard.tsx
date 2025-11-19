@@ -14,6 +14,7 @@ import { useEthBalance, usePredictionContract, useContractEvents } from '@/hooks
 import { useContractMatches } from '@/hooks/useContractMatches';
 import { Prediction } from '@/lib/contracts';
 import { formatEther } from 'viem';
+import { getExplorerUrl } from '@/utils/explorer';
 
 const Dashboard = () => {
   const navigate = useNavigate();
@@ -193,6 +194,10 @@ const Dashboard = () => {
       toast.success('Transaction submitted!', {
         description: `Your bet is being processed. The match will move to Active Matches once confirmed (usually 10-30 seconds).`,
         duration: 5000,
+        action: txHash ? {
+          label: 'View on Explorer',
+          onClick: () => window.open(getExplorerUrl(txHash), '_blank'),
+        } : undefined,
       });
       
       // Close modal

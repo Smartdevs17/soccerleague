@@ -11,19 +11,17 @@ export const config = {
   // Wallet connection
   wallet: {
     projectId: import.meta.env.VITE_WALLETCONNECT_PROJECT_ID || 'demo-project-id',
-    chainId: import.meta.env.VITE_CHAIN_ID || '11155111', // Ethereum Sepolia
-    // Using Alchemy public RPC - supports filters on free tier
-    // Alternative: 'https://ethereum-sepolia-rpc.publicnode.com' (also supports filters)
-    rpcUrl: import.meta.env.VITE_RPC_URL || 'https://ethereum-sepolia-rpc.publicnode.com',
+    chainId: import.meta.env.VITE_CHAIN_ID || '11142220', // Celo Sepolia
+    rpcUrl: import.meta.env.VITE_RPC_URL || 'https://forno.celo-sepolia.celo-testnet.org',
   },
 
   // Smart contracts
   contracts: {
     bleagToken: import.meta.env.VITE_BLEAG_TOKEN_ADDRESS || '0x1234567890123456789012345678901234567890',
-    resultsConsumer: import.meta.env.VITE_RESULTS_CONSUMER_ADDRESS || '0x527b4A46A721806e3b96D65bA1bC29A340A77913',
-    predictionContract: import.meta.env.VITE_PREDICTION_CONTRACT_ADDRESS || '0x448bF9Fe833AE50a70530F78aCE71bb80543C900',
+    resultsConsumer: import.meta.env.VITE_RESULTS_CONSUMER_ADDRESS || '0x816B6a402cC26F0D5B3b28794061C75BC673490f', // CustomResultsOracle
+    predictionContract: import.meta.env.VITE_PREDICTION_CONTRACT_ADDRESS || '0xfBa3E093ad88Ad56abd90956Bc383898bb85e0b2',
     // Legacy support
-    matchManager: import.meta.env.VITE_MATCH_MANAGER_ADDRESS || import.meta.env.VITE_PREDICTION_CONTRACT_ADDRESS || '0x448bF9Fe833AE50a70530F78aCE71bb80543C900',
+    matchManager: import.meta.env.VITE_MATCH_MANAGER_ADDRESS || import.meta.env.VITE_PREDICTION_CONTRACT_ADDRESS || '0xfBa3E093ad88Ad56abd90956Bc383898bb85e0b2',
   },
 
   // API configuration

@@ -1,28 +1,28 @@
-import ResultsConsumerABI from '@/contracts/ResultsConsumer.abi.json'
+import CustomResultsOracleABI from '@/contracts/CustomResultsOracle.abi.json'
 import PredictionContractABI from '@/contracts/PredictionContract.abi.json'
 import TokenABI from '@/contracts/token.json'
 import { config } from './config'
 
 // Contract addresses
 export const CONTRACTS = {
-	RESULTS_CONSUMER: (config.contracts.resultsConsumer as `0x${string}`) || '0x527b4A46A721806e3b96D65bA1bC29A340A77913',
-	PREDICTION_CONTRACT: (config.contracts.predictionContract as `0x${string}`) || '0x448bF9Fe833AE50a70530F78aCE71bb80543C900',
+	RESULTS_CONSUMER: (config.contracts.resultsConsumer as `0x${string}`) || '0x816B6a402cC26F0D5B3b28794061C75BC673490f', // CustomResultsOracle
+	PREDICTION_CONTRACT: (config.contracts.predictionContract as `0x${string}`) || '0xfBa3E093ad88Ad56abd90956Bc383898bb85e0b2',
 	BLEAG_TOKEN: (config.contracts.bleagToken as `0x${string}`) || '0x1234567890123456789012345678901234567890',
 } as const
 
 // Contract ABIs
 export const ABIS = {
-	RESULTS_CONSUMER: ResultsConsumerABI,
+	RESULTS_CONSUMER: CustomResultsOracleABI,
 	PREDICTION_CONTRACT: PredictionContractABI,
 	BLEAG_TOKEN: TokenABI,
 } as const
 
 // Network configuration
 export const NETWORK = {
-	name: 'Ethereum Sepolia',
-	chainId: 11155111,
+	name: 'Celo Sepolia',
+	chainId: 11142220,
 	rpcUrl: config.wallet.rpcUrl,
-	explorer: 'https://sepolia.etherscan.io',
+	explorer: 'https://celo-sepolia.blockscout.com',
 } as const
 
 // Prediction types (matches contract enum)

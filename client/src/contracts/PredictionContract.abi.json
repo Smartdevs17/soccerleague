@@ -3,7 +3,7 @@
     "inputs": [
       {
         "internalType": "address",
-        "name": "_resultsConsumer",
+        "name": "_resultsOracle",
         "type": "address"
       }
     ],
@@ -364,10 +364,10 @@
   },
   {
     "inputs": [],
-    "name": "resultsConsumer",
+    "name": "resultsOracle",
     "outputs": [
       {
-        "internalType": "contract ResultsConsumer",
+        "internalType": "contract CustomResultsOracle",
         "name": "",
         "type": "address"
       }

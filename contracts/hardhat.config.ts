@@ -7,7 +7,7 @@ import 'solidity-coverage'
 
 const config: HardhatUserConfig = {
 	solidity: {
-		version: '0.8.19',
+		version: '0.8.20',
 		settings: {
 			optimizer: {
 				enabled: true,
@@ -25,7 +25,7 @@ const config: HardhatUserConfig = {
 			chainId: 1337,
 		},
 		'celo-sepolia': {
-			url: process.env.CELO_SEPOLIA_RPC_URL || 'https://rpc.ankr.com/celo_sepolia',
+			url: process.env.CELO_SEPOLIA_RPC_URL || 'https://forno.celo-sepolia.celo-testnet.org',
 			chainId: 11142220, // Celo Sepolia testnet
 			accounts: process.env.PRIVATE_KEY ? [process.env.PRIVATE_KEY] : [],
 			timeout: 120000, // 2 minutes timeout

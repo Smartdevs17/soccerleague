@@ -17,6 +17,7 @@ import { useEthBalance, usePredictionContract } from '@/hooks/useContracts';
 import { Prediction } from '@/lib/contracts';
 import { formatEther, parseEther } from 'viem';
 import { ApiFixture } from '@/store/fixtures';
+import { getExplorerUrl } from '@/utils/explorer';
 
 const CreateMatch = () => {
   const navigate = useNavigate();
@@ -163,6 +164,10 @@ const CreateMatch = () => {
       toast.info('Transaction submitted. Waiting for confirmation...', {
         id: 'waiting-tx',
         duration: 20000,
+        action: hash ? {
+          label: 'View on Explorer',
+          onClick: () => window.open(getExplorerUrl(hash), '_blank'),
+        } : undefined,
       });
 
       // Wait for transaction confirmation using ref (since isConfirmed is a closure)
@@ -185,6 +190,10 @@ const CreateMatch = () => {
           toast.success('Match created successfully!', {
             description: 'Your bet has been placed. Check your matches in the dashboard.',
             duration: 3000,
+            action: hash ? {
+              label: 'View on Explorer',
+              onClick: () => window.open(getExplorerUrl(hash), '_blank'),
+            } : undefined,
           });
           
           // Navigate to dashboard after showing success

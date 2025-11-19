@@ -3,6 +3,7 @@ import { parseEther, formatEther } from 'viem'
 import { CONTRACTS, ABIS, Prediction, MatchOutcome, Bet } from '@/lib/contracts'
 import { toast } from 'sonner'
 import { useRef, useEffect } from 'react'
+import { getExplorerUrl } from '@/utils/explorer'
 
 // Hook for ResultsConsumer contract
 export const useResultsConsumer = () => {
@@ -202,7 +203,12 @@ export const usePredictionContract = () => {
 				functionName: 'settleMatch',
 				args: [BigInt(gameweek), BigInt(matchId)],
 			})
-			toast.success('Match settlement submitted!')
+			toast.success('Match settlement submitted!', {
+				action: txHash ? {
+					label: 'View on Explorer',
+					onClick: () => window.open(getExplorerUrl(txHash), '_blank'),
+				} : undefined,
+			})
 			return txHash
 		} catch (err: any) {
 			toast.error(err?.message || 'Failed to settle match')
@@ -300,6 +306,10 @@ export const useContractEvents = () => {
 		onLogs(logs) {
 			logs.forEach((log) => {
 				toast.success('Bet placed!', {
+					action: log.transactionHash ? {
+						label: 'View on Explorer',
+						onClick: () => window.open(getExplorerUrl(log.transactionHash), '_blank'),
+					} : undefined,
 					description: `Gameweek ${log.args[2]}, Match ${log.args[3]}`,
 				})
 			})

@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: MIT
-pragma solidity ^0.8.19;
+pragma solidity ^0.8.20;
 
-import "./ResultsConsumer.sol";
+import "./CustomResultsOracle.sol";
 
 /**
  * @title PredictionContract
- * @notice Prediction/betting contract that consumes results from ResultsConsumer
+ * @notice Prediction/betting contract that consumes results from CustomResultsOracle
  * @dev This contract manages bets and settles them based on results from the oracle
  */
 contract PredictionContract {
-	ResultsConsumer public immutable resultsConsumer;
+	CustomResultsOracle public immutable resultsOracle;
 
 	// Bet structure
 	struct Bet {
@@ -74,10 +74,10 @@ contract PredictionContract {
 
 	/**
 	 * @notice Constructor
-	 * @param _resultsConsumer Address of the ResultsConsumer contract
+	 * @param _resultsOracle Address of the CustomResultsOracle contract
 	 */
-	constructor(address _resultsConsumer) {
-		resultsConsumer = ResultsConsumer(_resultsConsumer);
+	constructor(address _resultsOracle) {
+		resultsOracle = CustomResultsOracle(_resultsOracle);
 	}
 
 	/**
@@ -125,7 +125,7 @@ contract PredictionContract {
 		uint256 matchId
 	) external {
 		// Check if match result has been fulfilled by the oracle
-		if (!resultsConsumer.hasOutcome(gameweek, matchId)) {
+		if (!resultsOracle.hasOutcome(gameweek, matchId)) {
 			revert MatchNotFulfilled(gameweek, matchId);
 		}
 
@@ -134,8 +134,8 @@ contract PredictionContract {
 			revert MatchAlreadySettled(gameweek, matchId);
 		}
 
-		// Get the match outcome from ResultsConsumer
-		ResultsConsumer.MatchOutcome memory outcome = resultsConsumer.getOutcome(
+		// Get the match outcome from CustomResultsOracle
+		CustomResultsOracle.MatchOutcome memory outcome = resultsOracle.getOutcome(
 			gameweek,
 			matchId
 		);
