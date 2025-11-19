@@ -1,0 +1,31 @@
+{
+  "network": "Ethereum Sepolia",
+  "chainId": 11155111,
+  "rpcUrl": "https://gateway.tenderly.co/public/sepolia",
+  "explorer": "https://sepolia.etherscan.io",
+  "contracts": {
+    "ResultsConsumer": {
+      "address": "0x527b4A46A721806e3b96D65bA1bC29A340A77913",
+      "explorer": "https://sepolia.etherscan.io/address/0x527b4A46A721806e3b96D65bA1bC29A340A77913",
+      "purpose": "Fetches match results from FPL API via Chainlink Functions"
+    },
+    "PredictionContract": {
+      "address": "0x448bF9Fe833AE50a70530F78aCE71bb80543C900",
+      "explorer": "https://sepolia.etherscan.io/address/0x448bF9Fe833AE50a70530F78aCE71bb80543C900",
+      "purpose": "Manages bets and settles matches based on oracle results"
+    }
+  },
+  "chainlink": {
+    "functionsRouter": "0xb83E47C2bC239B3bf370bc41e1459A34b41238D0",
+    "donId": "fun-ethereum-sepolia-1",
+    "subscriptionId": 5921
+  },
+  "status": {
+    "deployed": true,
+    "configured": true,
+    "authorized": true,
+    "tested": true,
+    "readyForFrontend": true
+  }
+}
+
