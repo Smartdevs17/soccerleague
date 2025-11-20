@@ -58,16 +58,7 @@ export const useContractMatches = () => {
 		},
 	})
 
-	// Log when nextBetId changes
-	useEffect(() => {
-		if (nextBetId !== undefined) {
-			console.log('📊 [useContractMatches] nextBetId updated:', {
-				nextBetId: Number(nextBetId),
-				shouldFetchBets: Number(nextBetId) > 0,
-				currentBetCount: bets.length,
-			})
-		}
-	}, [nextBetId, bets.length])
+	// Log when nextBetId changes (removed for cleaner logs)
 
 	// Fetch all bets from contract
 	useEffect(() => {
@@ -120,37 +111,6 @@ export const useContractMatches = () => {
 
 				const results = await Promise.all(betPromises)
 				const validBets = results.filter((bet): bet is BetData => bet !== null)
-				
-				// Check for specific match bets (12346 and 12347)
-				const targetMatchBets = validBets.filter(b => 
-					Number(b.matchId) === 12346 || 
-					Number(b.matchId) === 12347 ||
-					(Number(b.gameweek) === 1 && (Number(b.matchId) === 12346 || Number(b.matchId) === 12347))
-				)
-				
-				console.log(`✅ [useContractMatches] Fetched ${validBets.length} bets from contract`, {
-					totalBets: betCount,
-					validBets: validBets.length,
-					nextBetId: Number(nextBetId),
-					targetMatchBets: targetMatchBets.length > 0 ? targetMatchBets.map(b => ({
-						betId: Number(b.betId),
-						gameweek: Number(b.gameweek),
-						matchId: Number(b.matchId),
-						matchKey: `${Number(b.gameweek)}-${Number(b.matchId)}`,
-						bettor: b.bettor,
-						prediction: Number(b.prediction),
-						amount: formatEther(b.amount),
-					})) : 'No bets found for matches 12346 or 12347',
-					allBets: validBets.map(b => ({
-						betId: Number(b.betId),
-						gameweek: Number(b.gameweek),
-						matchId: Number(b.matchId),
-						bettor: b.bettor,
-						prediction: Number(b.prediction),
-						amount: formatEther(b.amount),
-						isSettled: b.isSettled,
-					})),
-				})
 				setBets(validBets)
 			} catch (err) {
 				console.error('Error fetching bets:', err)
@@ -166,10 +126,6 @@ export const useContractMatches = () => {
 	// Group bets by match
 	const matches = useMemo(() => {
 		const matchMap = new Map<string, MatchData>()
-
-		console.log('🔄 [useContractMatches] Grouping bets into matches...', {
-			totalBets: bets.length,
-		})
 
 		bets.forEach((bet) => {
 			const key = `${bet.gameweek}-${bet.matchId}`
@@ -207,59 +163,15 @@ export const useContractMatches = () => {
 		})
 
 		const matchesArray = Array.from(matchMap.values())
-		console.log('📊 [useContractMatches] Matches grouped:', {
-			totalMatches: matchesArray.length,
-			matches: matchesArray.map(m => ({
-				key: `${m.gameweek}-${m.matchId}`,
-				gameweek: m.gameweek,
-				matchId: m.matchId,
-				betCount: m.bets.length,
-				isSettled: m.isSettled,
-				totalAmount: formatEther(m.totalAmount),
-				bets: m.bets.map(b => ({
-					betId: Number(b.betId),
-					bettor: b.bettor,
-					prediction: Number(b.prediction),
-					amount: formatEther(b.amount),
-					isSettled: b.isSettled,
-				})),
-			})),
-		})
 		
-		// Log specific matches if they exist (12346 and 12347)
-		const targetMatches = matchesArray.filter(m => 
-			m.matchId === 12346 || 
-			m.matchId === 12347 || 
-			(m.gameweek === 1 && (m.matchId === 12346 || m.matchId === 12347))
-		)
-		
-		if (targetMatches.length > 0) {
-			targetMatches.forEach(targetMatch => {
-				console.log(`🎯 [useContractMatches] Found target match (${targetMatch.matchId}):`, {
-					key: `${targetMatch.gameweek}-${targetMatch.matchId}`,
-					betCount: targetMatch.bets.length,
-					expectedBetCount: 2,
-					hasEnoughBets: targetMatch.bets.length >= 2,
-					bets: targetMatch.bets.map(b => ({
-						betId: Number(b.betId),
-						bettor: b.bettor,
-						prediction: Number(b.prediction),
-						amount: formatEther(b.amount),
-					})),
-				})
-				
-				if (targetMatch.bets.length === 1) {
-					console.warn(`⚠️ [useContractMatches] Match ${targetMatch.matchId} only has 1 bet! Expected 2.`)
-					console.warn('   This means the new bet either:')
-					console.warn('   1. Hasn\'t been confirmed on-chain yet')
-					console.warn('   2. Hasn\'t been fetched (nextBetId not updated)')
-					console.warn('   3. Was placed with different gameweek/matchId')
-				}
+		// Sort bets by timestamp to ensure creator (first bet) is first
+		matchesArray.forEach(match => {
+			match.bets.sort((a, b) => {
+				const timeA = Number(a.timestamp || 0n)
+				const timeB = Number(b.timestamp || 0n)
+				return timeA - timeB
 			})
-		} else {
-			console.log('❌ [useContractMatches] Target matches (12346, 12347) not found in grouped matches')
-			console.log('   Available matches:', matchesArray.map(m => `${m.gameweek}-${m.matchId}`))
-		}
+		})
 
 		return matchesArray
 	}, [bets])
@@ -308,35 +220,39 @@ export const useContractMatches = () => {
 					league: 'Premier League',
 				}
 
+				const predictionValue = Number(m.bets[0]?.prediction || 0n)
+				const creatorPrediction = predictionValue === 0 ? 'home' : predictionValue === 1 ? 'draw' : 'away'
+				
+				// Debug prediction mapping
+				console.log('🔍 [useContractMatches] Open match prediction:', {
+					matchId: m.matchId,
+					betId: Number(m.bets[0]?.betId),
+					contractPrediction: Number(m.bets[0]?.prediction),
+					mappedTo: creatorPrediction,
+					bettor: m.bets[0]?.bettor,
+				})
+
 				return {
 					id: `${m.gameweek}-${m.matchId}`,
 					creator: m.bets[0]?.bettor || '0x0',
 					stake: m.bets[0]?.amount.toString() || '0',
 					fixtureId: m.matchId,
 					fixture: fixtureData,
-					creatorPrediction: m.bets[0]?.prediction === 0n ? 'home' : m.bets[0]?.prediction === 1n ? 'draw' : 'away',
+					creatorPrediction,
 					settled: m.isSettled,
 					status: m.isSettled ? 'completed' : 'open' as const,
 					createdAt: Number(m.bets[0]?.timestamp || 0n),
 				} as Match
 			})
 		
-		console.log('📋 [useContractMatches] Open matches:', {
-			count: open.length,
-			matches: open.map(m => {
-				const matchKey = m.id.split('-')
-				const matchData = matches.find(ma => `${ma.gameweek}-${ma.matchId}` === m.id)
-				return {
-					id: m.id,
-					gameweek: matchKey[0],
-					matchId: matchKey[1],
-					fixtureId: m.fixtureId,
-					actualBetCount: matchData?.bets.length || 0, // Actual bet count from grouped matches
-					creator: m.creator,
-					status: m.status,
-				}
-			}),
-		})
+		// Debug: Log final open matches with predictions
+		if (open.length > 0) {
+			console.log('📋 [useContractMatches] Final open matches:', open.map(m => ({
+				id: m.id,
+				creator: m.creator,
+				creatorPrediction: m.creatorPrediction,
+			})))
+		}
 		
 		return open
 	}, [matches, findFixture, getTeamLogo])
@@ -368,6 +284,13 @@ export const useContractMatches = () => {
 					league: 'Premier League',
 				}
 
+				const creatorPredictionValue = Number(m.bets[0]?.prediction || 0n)
+				const creatorPrediction = creatorPredictionValue === 0 ? 'home' : creatorPredictionValue === 1 ? 'draw' : 'away'
+				const joinerPredictionValue = m.bets.length > 1 ? Number(m.bets[1]?.prediction || 0n) : undefined
+				const joinerPrediction = joinerPredictionValue !== undefined
+					? (joinerPredictionValue === 0 ? 'home' : joinerPredictionValue === 1 ? 'draw' : 'away')
+					: undefined
+
 				return {
 					id: `${m.gameweek}-${m.matchId}`,
 					creator: m.bets[0]?.bettor || '0x0',
@@ -375,33 +298,18 @@ export const useContractMatches = () => {
 					stake: m.bets[0]?.amount.toString() || '0',
 					fixtureId: m.matchId,
 					fixture: fixtureData,
-					creatorPrediction: m.bets[0]?.prediction === 0n ? 'home' : m.bets[0]?.prediction === 1n ? 'draw' : 'away',
-					joinerPrediction: m.bets.length > 1 
-						? (m.bets[1]?.prediction === 0n ? 'home' : m.bets[1]?.prediction === 1n ? 'draw' : 'away')
-						: undefined,
+					creatorPrediction,
+					joinerPrediction,
 					settled: false,
 					status: 'active' as const,
 					createdAt: Number(m.bets[0]?.timestamp || 0n),
 				} as Match
 			})
-		
-		console.log('🎯 [useContractMatches] Active matches:', {
-			count: active.length,
-			matches: active.map(m => {
-				const matchKey = m.id.split('-')
-				const matchData = matches.find(ma => `${ma.gameweek}-${ma.matchId}` === m.id)
-				return {
-					id: m.id,
-					gameweek: matchKey[0],
-					matchId: matchKey[1],
-					fixtureId: m.fixtureId,
-					actualBetCount: matchData?.bets.length || 0, // Actual bet count from grouped matches
-					creator: m.creator,
-					joiner: m.joiner,
-					status: m.status,
-				}
-			}),
-		})
+			// Filter out matches where creator and joiner are the same address
+			.filter((m) => {
+				if (!m.joiner) return true
+				return m.creator.toLowerCase() !== m.joiner.toLowerCase()
+			})
 		
 		return active
 	}, [matches, fixtures, getTeamLogo])
