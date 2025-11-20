@@ -71,10 +71,31 @@ const Dashboard = () => {
   const handleJoinClick = (matchId: string) => {
     // Find the open match
     const openMatch = openMatches.find((m) => m.id === matchId);
+    
+    // Debug: Log the match being passed to modal
     if (openMatch) {
-      setSelectedMatch(openMatch);
-      setJoinModalOpen(true);
+      console.log('🔍 [Dashboard] Passing match to JoinMatchModal:', {
+        matchId: openMatch.id,
+        creator: openMatch.creator,
+        creatorPrediction: openMatch.creatorPrediction,
+      });
     }
+    
+    if (!openMatch) {
+      toast.error('Match not found');
+      return;
+    }
+
+    // Prevent user from joining their own match
+    if (address && openMatch.creator.toLowerCase() === address.toLowerCase()) {
+      toast.error('Cannot join your own match', {
+        description: 'You cannot join a match that you created. Please wait for another player to join.',
+      });
+      return;
+    }
+
+    setSelectedMatch(openMatch);
+    setJoinModalOpen(true);
   };
 
   const handleJoinConfirm = async (matchId: string, prediction: PredictionType) => {
@@ -238,35 +259,7 @@ const Dashboard = () => {
       match.fixture.league.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  console.log('filteredOpenMatches:', filteredOpenMatches);
-  console.log('filteredActiveMatches:', filteredActiveMatches);
-  console.log('filteredCompletedMatches:', filteredCompletedMatches);
-
-  // Debug logging
-  useEffect(() => {
-    console.log('📊 [Dashboard] Match state:', {
-      openMatchesCount: openMatches.length,
-      activeMatchesCount: activeMatches.length,
-      completedMatchesCount: completedMatches.length,
-      filteredOpenMatchesCount: filteredOpenMatches.length,
-      openMatches: openMatches.map(m => ({
-        id: m.id,
-        gameweek: m.id.split('-')[0],
-        matchId: m.id.split('-')[1],
-        creator: m.creator,
-        status: m.status,
-        fixtureId: m.fixtureId,
-      })),
-      activeMatches: activeMatches.map(m => ({
-        id: m.id,
-        gameweek: m.id.split('-')[0],
-        matchId: m.id.split('-')[1],
-        creator: m.creator,
-        joiner: m.joiner,
-        status: m.status,
-      })),
-    })
-  }, [openMatches, activeMatches, completedMatches, filteredOpenMatches])
+  // Removed verbose debug logging
 
   return (
     <div className="min-h-screen bg-background">

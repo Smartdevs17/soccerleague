@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -19,12 +19,30 @@ const CreateMatchModal = ({ open, onOpenChange, fixture, onConfirm }: CreateMatc
   const [prediction, setPrediction] = useState<PredictionType>('home');
   const [isCreating, setIsCreating] = useState(false);
 
+  // Reset prediction when modal opens
+  useEffect(() => {
+    if (open) {
+      setPrediction('home');
+      setStake('50');
+      console.log('🔍 [CreateMatchModal] Modal opened, reset prediction to:', 'home');
+    }
+  }, [open]);
+
   const handleCreate = async () => {
     // Validate stake amount - must be greater than 0
     const stakeNum = parseFloat(stake);
     if (!stake || isNaN(stakeNum) || stakeNum <= 0) {
       return;
     }
+    
+    // Debug: Log the prediction value before submitting
+    console.log('🔍 [CreateMatchModal] Submitting with prediction:', {
+      prediction,
+      fixture: fixture ? {
+        homeTeam: fixture.homeTeam,
+        awayTeam: fixture.awayTeam,
+      } : null,
+    });
     
     setIsCreating(true);
     try {
@@ -89,20 +107,54 @@ const CreateMatchModal = ({ open, onOpenChange, fixture, onConfirm }: CreateMatc
           {/* Prediction */}
           <div className="space-y-3">
             <Label>Your Prediction</Label>
-            <RadioGroup value={prediction} onValueChange={(v) => setPrediction(v as PredictionType)}>
-              <div className="flex items-center space-x-2 p-3 rounded-lg border border-border hover:border-primary transition-colors cursor-pointer">
+            <RadioGroup value={prediction} onValueChange={(v) => {
+              console.log('🔍 [CreateMatchModal] Prediction changed:', {
+                newValue: v,
+                previousValue: prediction,
+                fixture: fixture ? {
+                  homeTeam: fixture.homeTeam,
+                  awayTeam: fixture.awayTeam,
+                } : null,
+              });
+              setPrediction(v as PredictionType);
+            }}>
+              <div 
+                className={`flex items-center space-x-2 p-3 rounded-lg border transition-colors cursor-pointer ${
+                  prediction === 'home' ? 'border-primary bg-primary/5' : 'border-border hover:border-primary'
+                }`}
+                onClick={() => {
+                  console.log('🔍 [CreateMatchModal] Clicked on home option');
+                  setPrediction('home');
+                }}
+              >
                 <RadioGroupItem value="home" id="home" />
                 <Label htmlFor="home" className="flex-1 cursor-pointer">
                   {fixture.homeTeam} Wins
                 </Label>
               </div>
-              <div className="flex items-center space-x-2 p-3 rounded-lg border border-border hover:border-primary transition-colors cursor-pointer">
+              <div 
+                className={`flex items-center space-x-2 p-3 rounded-lg border transition-colors cursor-pointer ${
+                  prediction === 'draw' ? 'border-primary bg-primary/5' : 'border-border hover:border-primary'
+                }`}
+                onClick={() => {
+                  console.log('🔍 [CreateMatchModal] Clicked on draw option');
+                  setPrediction('draw');
+                }}
+              >
                 <RadioGroupItem value="draw" id="draw" />
                 <Label htmlFor="draw" className="flex-1 cursor-pointer">
                   Draw
                 </Label>
               </div>
-              <div className="flex items-center space-x-2 p-3 rounded-lg border border-border hover:border-primary transition-colors cursor-pointer">
+              <div 
+                className={`flex items-center space-x-2 p-3 rounded-lg border transition-colors cursor-pointer ${
+                  prediction === 'away' ? 'border-primary bg-primary/5' : 'border-border hover:border-primary'
+                }`}
+                onClick={() => {
+                  console.log('🔍 [CreateMatchModal] Clicked on away option');
+                  setPrediction('away');
+                }}
+              >
                 <RadioGroupItem value="away" id="away" />
                 <Label htmlFor="away" className="flex-1 cursor-pointer">
                   {fixture.awayTeam} Wins

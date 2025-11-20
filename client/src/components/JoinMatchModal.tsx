@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -7,6 +7,8 @@ import { Match, PredictionType } from '@/types/match';
 import { Loader2, AlertCircle, Wallet } from 'lucide-react';
 import { useEthBalance } from '@/hooks/useContracts';
 import { formatEther } from 'viem';
+import { useAccount } from 'wagmi';
+import { toast } from 'sonner';
 
 interface JoinMatchModalProps {
   open: boolean;
@@ -18,15 +20,34 @@ interface JoinMatchModalProps {
 const JoinMatchModal = ({ open, onOpenChange, match, onConfirm }: JoinMatchModalProps) => {
   const [prediction, setPrediction] = useState<PredictionType>('home');
   const [isJoining, setIsJoining] = useState(false);
+  const { address } = useAccount();
   
   // Get CELO balance
   const { balance } = useEthBalance();
 
-  console.log('prediction', prediction);
-
+  // Prevent opening modal if user is the creator
+  useEffect(() => {
+    if (open && match && address) {
+      const isCreator = match.creator.toLowerCase() === address.toLowerCase();
+      if (isCreator) {
+        toast.error('Cannot join your own match', {
+          description: 'You cannot join a match that you created. Please wait for another player to join.',
+        });
+        onOpenChange(false);
+      }
+    }
+  }, [open, match, address, onOpenChange]);
 
   const handleJoin = async () => {
     if (!match) return;
+    
+    // Double-check: prevent joining your own match
+    if (address && match.creator.toLowerCase() === address.toLowerCase()) {
+      toast.error('Cannot join your own match', {
+        description: 'You cannot join a match that you created. Please wait for another player to join.',
+      });
+      return;
+    }
     
     setIsJoining(true);
     try {
@@ -40,7 +61,16 @@ const JoinMatchModal = ({ open, onOpenChange, match, onConfirm }: JoinMatchModal
 
   if (!match) return null;
 
+  // Check if user is the creator
+  const isCreator = address && match.creator.toLowerCase() === address.toLowerCase();
   const unavailablePrediction = match.creatorPrediction;
+  
+  // Debug: Log the prediction value received in modal
+  console.log('🔍 [JoinMatchModal] Received match:', {
+    matchId: match.id,
+    creatorPrediction: match.creatorPrediction,
+    unavailablePrediction,
+  });
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -78,12 +108,21 @@ const JoinMatchModal = ({ open, onOpenChange, match, onConfirm }: JoinMatchModal
           </div>
 
           {/* Info Alert */}
-          <div className="flex items-start gap-2 p-3 bg-primary/10 border border-primary/30 rounded-lg">
-            <AlertCircle className="w-4 h-4 text-primary mt-0.5" />
-            <p className="text-xs text-muted-foreground">
-              You cannot select the same prediction as the creator. Choose a different outcome to compete.
-            </p>
-          </div>
+          {isCreator ? (
+            <div className="flex items-start gap-2 p-3 bg-red-500/10 border border-red-500/30 rounded-lg">
+              <AlertCircle className="w-4 h-4 text-red-500 mt-0.5" />
+              <p className="text-xs text-red-500">
+                You cannot join your own match. This match was created by you. Please wait for another player to join.
+              </p>
+            </div>
+          ) : (
+            <div className="flex items-start gap-2 p-3 bg-primary/10 border border-primary/30 rounded-lg">
+              <AlertCircle className="w-4 h-4 text-primary mt-0.5" />
+              <p className="text-xs text-muted-foreground">
+                You cannot select the same prediction as the creator. Choose a different outcome to compete.
+              </p>
+            </div>
+          )}
 
           {/* Prediction */}
           <div className="space-y-3">
@@ -187,7 +226,7 @@ const JoinMatchModal = ({ open, onOpenChange, match, onConfirm }: JoinMatchModal
             <Button
               onClick={handleJoin}
               className="flex-1 bg-gradient-to-r from-primary to-accent"
-              disabled={isJoining || prediction === unavailablePrediction}
+              disabled={isJoining || prediction === unavailablePrediction || isCreator}
             >
               {isJoining ? (
                 <>

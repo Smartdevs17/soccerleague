@@ -89,11 +89,27 @@ const CreateMatch = () => {
       return;
     }
 
+    // Debug: Log the prediction value received
+    console.log('🔍 [CreateMatch] Received prediction from modal:', {
+      prediction,
+      selectedFixture: selectedFixture ? {
+        homeTeam: selectedFixture.homeTeam,
+        awayTeam: selectedFixture.awayTeam,
+      } : null,
+    });
+
     try {
       // Convert prediction type to contract enum
       const contractPrediction: Prediction = prediction === 'home' ? Prediction.HOME_WIN : 
                                prediction === 'draw' ? Prediction.DRAW : 
                                Prediction.AWAY_WIN;
+      
+      console.log('🔍 [CreateMatch] Converted to contract prediction:', {
+        original: prediction,
+        contractValue: contractPrediction,
+        contractEnum: contractPrediction === Prediction.HOME_WIN ? 'HOME_WIN' : 
+                     contractPrediction === Prediction.DRAW ? 'DRAW' : 'AWAY_WIN',
+      });
 
       // Extract gameweek and matchId from fixture
       // For now, we'll use fixture externalId as matchId and gameweek 1
