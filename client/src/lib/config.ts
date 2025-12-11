@@ -18,10 +18,10 @@ export const config = {
   // Smart contracts
   contracts: {
     bleagToken: import.meta.env.VITE_BLEAG_TOKEN_ADDRESS || '0x1234567890123456789012345678901234567890',
-    resultsConsumer: import.meta.env.VITE_RESULTS_CONSUMER_ADDRESS || '0x816B6a402cC26F0D5B3b28794061C75BC673490f', // CustomResultsOracle
-    predictionContract: import.meta.env.VITE_PREDICTION_CONTRACT_ADDRESS || '0xfBa3E093ad88Ad56abd90956Bc383898bb85e0b2',
+    resultsConsumer: import.meta.env.VITE_RESULTS_CONSUMER_ADDRESS || '0x10847DEE91fb07163cfc941B32Ba35D3deed9E68', // ResultsConsumer (Celo Sepolia)
+    predictionContract: import.meta.env.VITE_PREDICTION_CONTRACT_ADDRESS || '0x8f8B91A3FeEF056d4EF17c90461184f40cAd9542', // PredictionContract (Celo Sepolia)
     // Legacy support
-    matchManager: import.meta.env.VITE_MATCH_MANAGER_ADDRESS || import.meta.env.VITE_PREDICTION_CONTRACT_ADDRESS || '0xfBa3E093ad88Ad56abd90956Bc383898bb85e0b2',
+    matchManager: import.meta.env.VITE_MATCH_MANAGER_ADDRESS || import.meta.env.VITE_PREDICTION_CONTRACT_ADDRESS || '0x8f8B91A3FeEF056d4EF17c90461184f40cAd9542',
   },
 
   // API configuration

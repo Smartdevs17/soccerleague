@@ -42,20 +42,33 @@ const config: HardhatUserConfig = {
 			accounts: process.env.PRIVATE_KEY ? [process.env.PRIVATE_KEY] : [],
 			timeout: 120000,
 		},
+		'celo': {
+			url: process.env.CELO_RPC_URL || 'https://forno.celo.org',
+			chainId: 42220, // Celo mainnet
+			accounts: process.env.PRIVATE_KEY ? [process.env.PRIVATE_KEY] : [],
+			timeout: 120000,
+			gasPrice: 'auto', // Let Hardhat estimate optimal gas price
+		},
 	},
 	gasReporter: {
 		enabled: process.env.REPORT_GAS !== undefined,
 		currency: 'USD',
 	},
+	// Etherscan v2 style: single apiKey + customChains override for Celo networks
 	etherscan: {
-		apiKey: {
-			'celo-sepolia': process.env.CELOSCAN_API_KEY || '',
-			'sepolia': process.env.ETHERSCAN_API_KEY || '',
-		},
+		apiKey: process.env.CELOSCAN_API_KEY || process.env.ETHERSCAN_API_KEY || '',
 		customChains: [
 			{
 				network: 'celo-sepolia',
 				chainId: 11142220,
+				urls: {
+					apiURL: 'https://api-sepolia.celoscan.io/api',
+					browserURL: 'https://sepolia.celoscan.io',
+				},
+			},
+			{
+				network: 'celo',
+				chainId: 42220,
 				urls: {
 					apiURL: 'https://api.celoscan.io/api',
 					browserURL: 'https://celoscan.io',

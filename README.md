@@ -24,38 +24,44 @@ SoccerLeague is a Web3 fantasy football platform where users can:
 2. The match automatically moves to "Active Matches" once both bets are placed
 
 **After the match finishes:**
-- The backend oracle service fetches the final score from the FPL API
-- The result is submitted to the smart contract
-- Winners can settle the match and receive their share of the prize pool
-- Alice wins if Arsenal wins, Bob wins if Chelsea wins, or both get refunded if it's a draw
+- The backend oracle service automatically fetches the final score from the FPL API
+- The result is automatically submitted to the ResultsConsumer contract
+- The PredictionContract automatically settles the match and distributes winnings
+- Alice automatically receives the prize pool if Arsenal wins, Bob receives it if Chelsea wins, or both get refunded if it's a draw
+- No manual intervention required - fully autonomous!
 
 ## 🏗️ Architecture
 
 ### Smart Contracts (Celo Sepolia)
 
-- **`CustomResultsOracle.sol`** - Custom oracle contract that stores match results on-chain
-  - Authorized oracles can submit match results
-  - Owner can update results for corrections
+- **`ResultsConsumer.sol`** - Chainlink Functions consumer contract that stores match results on-chain
+  - Receives match results from backend oracle service
+  - Supports Chainlink Functions for automated data fetching (optional)
+  - Authorized callers can submit results via `setResultFromBackend()`
+  - Automatically triggers settlement in PredictionContract when results are submitted
   - Stores: gameweek, matchId, homeScore, awayScore, status
 
 - **`PredictionContract.sol`** - Main betting contract
   - Users place bets by sending CELO directly
   - Groups bets into matches (same gameweek + matchId)
-  - Settles matches based on results from CustomResultsOracle
-  - Distributes winnings to correct predictions
+  - Automatically settles matches when results are submitted to ResultsConsumer
+  - Distributes winnings to winners automatically
+  - Retains platform fee (5% default) for contract owner
 
 ### Backend Oracle Service
 
-**Why a Custom Oracle?**
+**Autonomous Oracle System:**
 
-Celo Alfajores testnet is deprecated, and Chainlink Functions only supports Alfajores (not Celo Sepolia). To work on Celo Sepolia, we built:
+The backend oracle service provides autonomous match result submission and settlement:
 
-- **Custom Oracle Contract** - On-chain storage for match results
+- **ResultsConsumer Contract** - On-chain storage for match results with automatic settlement
 - **Backend Oracle Service** - Node.js service that:
   - Polls FPL API every 5 minutes for match results
   - Stores matches in MongoDB
-  - Automatically submits finished matches to the CustomResultsOracle contract
+  - Automatically submits finished matches to the ResultsConsumer contract
+  - Automatically triggers settlement in PredictionContract
   - Tracks submissions to prevent duplicates
+  - Fully autonomous - no manual intervention required
 
 **Tech Stack:**
 - Node.js with Express
@@ -128,8 +134,8 @@ Edit `backend/.env`:
 ```env
 MONGODB_URI=mongodb://localhost:27017/soccerleague
 CELO_SEPOLIA_RPC_URL=https://forno.celo-sepolia.celo-testnet.org
-CUSTOM_RESULTS_ORACLE_ADDRESS=0x816B6a402cC26F0D5B3b28794061C75BC673490f
-PREDICTION_CONTRACT_ADDRESS=0xfBa3E093ad88Ad56abd90956Bc383898bb85e0b2
+RESULTS_CONSUMER_ADDRESS=0xe3c439b6e1e97ACBef706619137Dc82b3B72792D
+PREDICTION_CONTRACT_ADDRESS=0x9e6b1aeFb0B84964532954166586B46C846fcb09
 ORACLE_PRIVATE_KEY=your_oracle_private_key_here
 ```
 
@@ -145,8 +151,8 @@ Edit `client/.env`:
 VITE_WALLETCONNECT_PROJECT_ID=your_walletconnect_project_id
 VITE_CHAIN_ID=11142220
 VITE_RPC_URL=https://forno.celo-sepolia.celo-testnet.org
-VITE_RESULTS_CONSUMER_ADDRESS=0x816B6a402cC26F0D5B3b28794061C75BC673490f
-VITE_PREDICTION_CONTRACT_ADDRESS=0xfBa3E093ad88Ad56abd90956Bc383898bb85e0b2
+VITE_RESULTS_CONSUMER_ADDRESS=0xe3c439b6e1e97ACBef706619137Dc82b3B72792D
+VITE_PREDICTION_CONTRACT_ADDRESS=0x9e6b1aeFb0B84964532954166586B46C846fcb09
 ```
 
 ### Deployment
@@ -159,10 +165,10 @@ npm run deploy:celo-sepolia
 ```
 
 This will deploy:
-- CustomResultsOracle
+- ResultsConsumer
 - PredictionContract
 
-Update `.env` files with the deployed addresses.
+The deployment script automatically updates all `.env` files (contracts, backend, client) with the deployed addresses.
 
 #### Start Backend Oracle Service
 
@@ -174,7 +180,9 @@ npm start
 The service will:
 - Connect to MongoDB
 - Poll FPL API every 5 minutes
-- Submit finished matches to the contract
+- Automatically submit finished matches to ResultsConsumer
+- Automatically trigger settlement in PredictionContract
+- Distribute winnings to winners without manual intervention
 
 #### Start Frontend
 
@@ -210,10 +218,10 @@ soccerleague/
 
 ## 🔗 Deployed Contracts (Celo Sepolia)
 
-- **CustomResultsOracle**: `0x816B6a402cC26F0D5B3b28794061C75BC673490f`
-- **PredictionContract**: `0xfBa3E093ad88Ad56abd90956Bc383898bb85e0b2`
+- **ResultsConsumer**: [`0xe3c439b6e1e97ACBef706619137Dc82b3B72792D`](https://sepolia.celoscan.io/address/0xe3c439b6e1e97ACBef706619137Dc82b3B72792D#code) ✅ Verified
+- **PredictionContract**: [`0x9e6b1aeFb0B84964532954166586B46C846fcb09`](https://sepolia.celoscan.io/address/0x9e6b1aeFb0B84964532954166586B46C846fcb09#code) ✅ Verified
 - **Network**: Celo Sepolia (Chain ID: 11142220)
-- **Explorer**: [Celo Sepolia Blockscout](https://celo-sepolia.blockscout.com)
+- **Explorer**: [Celo Sepolia Celoscan](https://sepolia.celoscan.io)
 
 ## 🛠️ Tech Stack
 
@@ -242,26 +250,48 @@ soccerleague/
 
 ## 📝 Key Features
 
-- ✅ Create matches with custom stakes
-- ✅ Join existing matches
-- ✅ Real-time match status updates
-- ✅ Automatic result submission via oracle
-- ✅ Match settlement and prize distribution
-- ✅ Transaction explorer links
-- ✅ Match history tracking
-- ✅ Leaderboard (mock data for demo)
+### Current Features
+
+- ✅ **Head-to-Head Predictions** - Create and join matches with custom stakes
+- ✅ **Match Result Predictions** - Predict Home Win, Draw, or Away Win for Premier League fixtures
+- ✅ **Real-time Match Status** - Track match status (Open, Active, Completed) in real-time
+- ✅ **Autonomous Oracle System** - Fully automated result submission from FPL API
+- ✅ **Automatic Settlement** - Matches settle automatically when results are submitted
+- ✅ **Instant Winner Payouts** - Winners receive payouts automatically (no manual intervention)
+- ✅ **Platform Fee Management** - Configurable platform fees (5% default)
+- ✅ **Network Toggle** - Switch between Testnet and Mainnet seamlessly
+- ✅ **Transaction Explorer Links** - View all transactions on Celoscan
+- ✅ **Match History Tracking** - Complete history of your matches and bets
+- ✅ **Production-Ready Contracts** - Reentrancy guards and comprehensive security measures
+
+### Coming Soon 🚀
+
+- 🔜 **Fantasy Team Integration** - Build and manage your fantasy Premier League team
+- 🔜 **Player Performance Bets** - Bet on individual player performances (goals, assists, clean sheets)
+- 🔜 **Gameweek Leaderboards** - Compete in weekly leaderboards with prizes
+- 🔜 **Multi-Match Parlays** - Combine multiple match predictions for higher rewards
+- 🔜 **Team-Specific Challenges** - Special challenges for your favorite Premier League teams
+- 🔜 **Live Match Betting** - Place bets during live matches with dynamic odds
+- 🔜 **Social Features** - Follow friends, share predictions, and create private leagues
+- 🔜 **NFT Rewards** - Earn collectible NFTs for achievements and milestones
+- 🔜 **Staking Rewards** - Stake CELO to earn platform rewards and governance tokens
+- 🔜 **Mobile App** - Native mobile app for iOS and Android
+- 🔜 **Advanced Analytics** - Detailed statistics, trends, and prediction insights
+- 🔜 **Referral Program** - Earn rewards for inviting friends to the platform
 
 ## 🔐 Security Notes
 
 - Never commit `.env` files (already in `.gitignore`)
 - Keep private keys secure
 - Use different keys for different environments
-- Oracle wallet must be authorized in CustomResultsOracle contract
+- Backend wallet must be authorized in ResultsConsumer contract (via `addAuthorizedCaller`)
+- Contracts include reentrancy guards and input validation
+- Platform fees are configurable by contract owner
 
 ## 📚 Documentation
 
-- **Backend**: See `backend/README.md` for oracle service setup
-- **Contracts**: See `contracts/README.md` for contract details
+- **Backend**: See `backend/AUTONOMOUS_SETUP.md` for autonomous oracle service setup
+- **Contracts**: See `contracts/VERIFIED_CONTRACTS.md` for verified contract details
 - **Client**: See `client/README.md` for frontend setup
 
 ## 🤝 Contributing

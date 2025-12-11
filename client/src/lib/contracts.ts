@@ -1,28 +1,45 @@
-import CustomResultsOracleABI from '@/contracts/CustomResultsOracle.abi.json'
+import ResultsConsumerABI from '@/contracts/ResultsConsumer.abi.json'
 import PredictionContractABI from '@/contracts/PredictionContract.abi.json'
 import TokenABI from '@/contracts/token.json'
 import { config } from './config'
+import { NetworkType } from './wagmi'
 
-// Contract addresses
-export const CONTRACTS = {
-	RESULTS_CONSUMER: (config.contracts.resultsConsumer as `0x${string}`) || '0x816B6a402cC26F0D5B3b28794061C75BC673490f', // CustomResultsOracle
-	PREDICTION_CONTRACT: (config.contracts.predictionContract as `0x${string}`) || '0xfBa3E093ad88Ad56abd90956Bc383898bb85e0b2',
+// Contract addresses - Testnet (Celo Sepolia)
+const TESTNET_CONTRACTS = {
+	RESULTS_CONSUMER: (import.meta.env.VITE_RESULTS_CONSUMER_ADDRESS as `0x${string}`) || '0xe3c439b6e1e97ACBef706619137Dc82b3B72792D',
+	PREDICTION_CONTRACT: (import.meta.env.VITE_PREDICTION_CONTRACT_ADDRESS as `0x${string}`) || '0x9e6b1aeFb0B84964532954166586B46C846fcb09',
 	BLEAG_TOKEN: (config.contracts.bleagToken as `0x${string}`) || '0x1234567890123456789012345678901234567890',
 } as const
 
+// Contract addresses - Mainnet (Celo)
+const MAINNET_CONTRACTS = {
+	RESULTS_CONSUMER: (import.meta.env.VITE_RESULTS_CONSUMER_ADDRESS_MAINNET as `0x${string}`) || '0x0000000000000000000000000000000000000000',
+	PREDICTION_CONTRACT: (import.meta.env.VITE_PREDICTION_CONTRACT_ADDRESS_MAINNET as `0x${string}`) || '0x0000000000000000000000000000000000000000',
+	BLEAG_TOKEN: (config.contracts.bleagToken as `0x${string}`) || '0x1234567890123456789012345678901234567890',
+} as const
+
+// Get contracts based on network type
+export const getContracts = (networkType: NetworkType = 'testnet') => {
+	return networkType === 'mainnet' ? MAINNET_CONTRACTS : TESTNET_CONTRACTS
+}
+
+// Legacy export for backward compatibility (defaults to testnet)
+export const CONTRACTS = TESTNET_CONTRACTS
+
 // Contract ABIs
 export const ABIS = {
-	RESULTS_CONSUMER: CustomResultsOracleABI,
+	RESULTS_CONSUMER: ResultsConsumerABI,
 	PREDICTION_CONTRACT: PredictionContractABI,
 	BLEAG_TOKEN: TokenABI,
 } as const
 
-// Network configuration
+// Network configuration - use getNetworkInfo from wagmi.ts instead
+// This is kept for backward compatibility
 export const NETWORK = {
 	name: 'Celo Sepolia',
 	chainId: 11142220,
 	rpcUrl: config.wallet.rpcUrl,
-	explorer: 'https://celo-sepolia.blockscout.com',
+	explorer: 'https://sepolia.celoscan.io',
 } as const
 
 // Prediction types (matches contract enum)

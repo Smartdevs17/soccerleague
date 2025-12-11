@@ -157,8 +157,8 @@ export const usePredictionContract = () => {
 			// Fallback: check hook state (in case promise doesn't return hash)
 			// Wait a bit for hash to appear in hook state
 			console.log('⚠️ [placeBet] No hash from promise, checking hook state...')
-			const maxWait = 5000 // 5 seconds
-			const interval = 200 // Check every 200ms
+			const maxWait = 60000 // 60 seconds - give users plenty of time to open MetaMask and confirm
+			const interval = 500 // Check every 500ms
 			let elapsed = 0
 			
 			while (elapsed < maxWait) {
@@ -180,7 +180,7 @@ export const usePredictionContract = () => {
 			
 			// If we get here, hash never appeared
 			console.error('❌ [placeBet] Timeout waiting for hash')
-			throw new Error('Transaction hash not received. The transaction may have been rejected or is taking too long.')
+			throw new Error('Transaction hash not received. The transaction may have been rejected or is taking too long. Please try again.')
 		} catch (err: any) {
 			console.error('❌ [placeBet] Error:', err)
 			// Don't show toast here - let the caller handle it

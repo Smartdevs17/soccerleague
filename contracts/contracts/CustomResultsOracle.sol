@@ -16,6 +16,9 @@ contract CustomResultsOracle is Ownable {
 	// Game outcomes storage: gameweek => matchId => outcome
 	mapping(uint256 => mapping(uint256 => MatchOutcome)) public gameOutcomes;
 
+	// Max score guardrail to avoid obviously bad inputs
+	uint8 public constant MAX_SCORE = 99;
+
 	// Match outcome data structure
 	struct MatchOutcome {
 		uint8 homeScore; // Home team score
@@ -66,28 +69,12 @@ contract CustomResultsOracle is Ownable {
 		uint8 awayScore,
 		string calldata status
 	) external {
-		// Access control: only authorized oracles or owner can submit
-		if (!authorizedOracles[msg.sender] && msg.sender != owner()) {
-			revert UnauthorizedOracle(msg.sender);
-		}
-
-		// Validate inputs
-		if (gameweek == 0) {
-			revert InvalidGameweek();
-		}
-		if (matchId == 0) {
-			revert InvalidMatchId();
-		}
+		_validateAccess(msg.sender);
+		_validateInputs(gameweek, matchId, homeScore, awayScore, status);
 
 		// Check if result already exists
 		if (gameOutcomes[gameweek][matchId].exists) {
 			revert ResultAlreadySet(gameweek, matchId);
-		}
-
-		// Validate status (basic validation)
-		bytes memory statusBytes = bytes(status);
-		if (statusBytes.length == 0 || statusBytes.length > 10) {
-			revert InvalidStatus();
 		}
 
 		// Store the outcome
@@ -124,19 +111,7 @@ contract CustomResultsOracle is Ownable {
 		uint8 awayScore,
 		string calldata status
 	) external onlyOwner {
-		// Validate inputs
-		if (gameweek == 0) {
-			revert InvalidGameweek();
-		}
-		if (matchId == 0) {
-			revert InvalidMatchId();
-		}
-
-		// Validate status
-		bytes memory statusBytes = bytes(status);
-		if (statusBytes.length == 0 || statusBytes.length > 10) {
-			revert InvalidStatus();
-		}
+		_validateInputs(gameweek, matchId, homeScore, awayScore, status);
 
 		// Update the outcome
 		gameOutcomes[gameweek][matchId] = MatchOutcome({
@@ -199,6 +174,35 @@ contract CustomResultsOracle is Ownable {
 	function removeAuthorizedOracle(address oracle) external onlyOwner {
 		authorizedOracles[oracle] = false;
 		emit AuthorizedOracleRemoved(oracle);
+	}
+
+	function _validateAccess(address caller) private view {
+		if (!authorizedOracles[caller] && caller != owner()) {
+			revert UnauthorizedOracle(caller);
+		}
+	}
+
+	function _validateInputs(
+		uint256 gameweek,
+		uint256 matchId,
+		uint8 homeScore,
+		uint8 awayScore,
+		string calldata status
+	) private pure {
+		if (gameweek == 0) {
+			revert InvalidGameweek();
+		}
+		if (matchId == 0) {
+			revert InvalidMatchId();
+		}
+		if (homeScore > MAX_SCORE || awayScore > MAX_SCORE) {
+			revert InvalidScore();
+		}
+
+		bytes memory statusBytes = bytes(status);
+		if (statusBytes.length == 0 || statusBytes.length > 10) {
+			revert InvalidStatus();
+		}
 	}
 }
 

@@ -50,6 +50,19 @@ const matchSchema = new mongoose.Schema(
 			type: String,
 			default: null,
 		},
+		settledOnContract: {
+			type: Boolean,
+			default: false,
+			index: true,
+		},
+		settledAt: {
+			type: Date,
+			default: null,
+		},
+		settlementTxHash: {
+			type: String,
+			default: null,
+		},
 		lastChecked: {
 			type: Date,
 			default: Date.now,
@@ -65,6 +78,8 @@ matchSchema.index({ gameweek: 1, matchId: 1 }, { unique: true })
 
 // Index for finding unsubmitted finished matches
 matchSchema.index({ finished: 1, submittedToContract: 1 })
+// Index for finding unsettled matches
+matchSchema.index({ submittedToContract: 1, settledOnContract: 1 })
 
 const Match = mongoose.model('Match', matchSchema)
 

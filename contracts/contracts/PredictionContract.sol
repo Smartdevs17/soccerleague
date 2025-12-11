@@ -1,15 +1,21 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
-import "./CustomResultsOracle.sol";
+import "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
+import "./ResultsConsumer.sol";
 
 /**
  * @title PredictionContract
- * @notice Prediction/betting contract that consumes results from CustomResultsOracle
- * @dev This contract manages bets and settles them based on results from the oracle
+ * @notice Prediction/betting contract that consumes results from ResultsConsumer
+ * @dev This contract manages bets and settles them based on oracle results
  */
-contract PredictionContract {
-	CustomResultsOracle public immutable resultsOracle;
+contract PredictionContract is ReentrancyGuard {
+	ResultsConsumer public immutable resultsConsumer;
+	address public owner;
+	
+	// Platform fee (in basis points, e.g., 500 = 5%)
+	uint256 public platformFeeBps = 500; // 5% default
+	uint256 public constant MAX_FEE_BPS = 1000; // 10% maximum
 
 	// Bet structure
 	struct Bet {
@@ -71,13 +77,53 @@ contract PredictionContract {
 	error MatchAlreadySettled(uint256 gameweek, uint256 matchId);
 	error InvalidAmount();
 	error InvalidPrediction();
+	error NotOwner();
+	error InsufficientBalance(uint256 requested, uint256 available);
+	error WithdrawalFailed();
+	error NoUnmatchedBet(uint256 gameweek, uint256 matchId);
+	error MultipleBetsForMatch(uint256 gameweek, uint256 matchId, uint256 count);
+	error InvalidFeeBps();
 
 	/**
 	 * @notice Constructor
-	 * @param _resultsOracle Address of the CustomResultsOracle contract
+	 * @param _resultsConsumer Address of the ResultsConsumer contract (Chainlink Functions)
 	 */
-	constructor(address _resultsOracle) {
-		resultsOracle = CustomResultsOracle(_resultsOracle);
+	constructor(address _resultsConsumer) {
+		resultsConsumer = ResultsConsumer(_resultsConsumer);
+		owner = msg.sender;
+	}
+
+	/**
+	 * @notice Modifier to restrict access to owner only
+	 */
+	modifier onlyOwner() {
+		if (msg.sender != owner) {
+			revert NotOwner();
+		}
+		_;
+	}
+
+	/**
+	 * @notice Transfer ownership to a new address
+	 * @param newOwner The new owner address
+	 */
+	function transferOwnership(address newOwner) external onlyOwner {
+		if (newOwner == address(0)) {
+			revert InvalidBet(); // reuse error for invalid address
+		}
+		owner = newOwner;
+	}
+
+	/**
+	 * @notice Set platform fee (owner only)
+	 * @param feeBps Fee in basis points (e.g., 500 = 5%)
+	 */
+	function setPlatformFee(uint256 feeBps) external onlyOwner {
+		if (feeBps > MAX_FEE_BPS) {
+			revert InvalidFeeBps();
+		}
+		platformFeeBps = feeBps;
+		emit PlatformFeeUpdated(feeBps);
 	}
 
 	/**
@@ -91,12 +137,15 @@ contract PredictionContract {
 		uint256 gameweek,
 		uint256 matchId,
 		Prediction prediction
-	) external payable returns (uint256 betId) {
+	) external payable nonReentrant returns (uint256 betId) {
 		if (msg.value == 0) {
 			revert InvalidAmount();
 		}
 		if (gameweek == 0 || matchId == 0) {
 			revert InvalidBet();
+		}
+		if (uint256(prediction) > uint256(Prediction.AWAY)) {
+			revert InvalidPrediction();
 		}
 
 		betId = nextBetId++;
@@ -123,9 +172,9 @@ contract PredictionContract {
 	function settleMatch(
 		uint256 gameweek,
 		uint256 matchId
-	) external {
+	) external nonReentrant {
 		// Check if match result has been fulfilled by the oracle
-		if (!resultsOracle.hasOutcome(gameweek, matchId)) {
+		if (!resultsConsumer.hasOutcome(gameweek, matchId)) {
 			revert MatchNotFulfilled(gameweek, matchId);
 		}
 
@@ -134,21 +183,11 @@ contract PredictionContract {
 			revert MatchAlreadySettled(gameweek, matchId);
 		}
 
-		// Get the match outcome from CustomResultsOracle
-		CustomResultsOracle.MatchOutcome memory outcome = resultsOracle.getOutcome(
-			gameweek,
-			matchId
-		);
+		// Get the match outcome from ResultsConsumer
+		ResultsConsumer.MatchOutcome memory outcome = resultsConsumer.getOutcome(gameweek, matchId);
 
 		// Determine match outcome from scores
-		MatchOutcome matchOutcome;
-		if (outcome.homeScore > outcome.awayScore) {
-			matchOutcome = MatchOutcome.HOME_WIN;
-		} else if (outcome.awayScore > outcome.homeScore) {
-			matchOutcome = MatchOutcome.AWAY_WIN;
-		} else {
-			matchOutcome = MatchOutcome.DRAW;
-		}
+		MatchOutcome matchOutcome = _determineOutcome(outcome.homeScore, outcome.awayScore);
 
 		// Mark match as settled
 		settledMatches[gameweek][matchId] = true;
@@ -197,18 +236,23 @@ contract PredictionContract {
 
 		// Second pass: distribute winnings
 		if (totalWinners > 0 && winnerPool > 0) {
-			// Winners share the loser pool plus their own bets
+			// Calculate platform fee
 			uint256 totalPrizePool = winnerPool + loserPool;
-			uint256 prizePerWinner = totalPrizePool / totalWinners;
+			uint256 platformFee = (totalPrizePool * platformFeeBps) / 10000;
+			uint256 prizePoolAfterFee = totalPrizePool - platformFee;
+			
+			// Winners share the prize pool after platform fee
+			uint256 prizePerWinner = prizePoolAfterFee / totalWinners;
 
 			for (uint256 i = 0; i < betCount; i++) {
 				Bet storage bet = bets[betIds[i]];
 				if (bet.isWinner) {
 					uint256 payout = prizePerWinner;
 					(bool success, ) = bet.bettor.call{value: payout}("");
-					if (success) {
-						emit BetSettled(betIds[i], bet.bettor, true, payout);
+					if (!success) {
+						revert WithdrawalFailed();
 					}
+					emit BetSettled(betIds[i], bet.bettor, true, payout);
 				} else {
 					emit BetSettled(betIds[i], bet.bettor, false, 0);
 				}
@@ -218,9 +262,10 @@ contract PredictionContract {
 			for (uint256 i = 0; i < betCount; i++) {
 				Bet storage bet = bets[betIds[i]];
 				(bool success, ) = bet.bettor.call{value: bet.amount}("");
-				if (success) {
-					emit BetSettled(betIds[i], bet.bettor, false, bet.amount);
+				if (!success) {
+					revert WithdrawalFailed();
 				}
+				emit BetSettled(betIds[i], bet.bettor, false, bet.amount);
 			}
 		}
 
@@ -255,6 +300,109 @@ contract PredictionContract {
 	 */
 	function getBalance() external view returns (uint256) {
 		return address(this).balance;
+	}
+
+	/**
+	 * @notice Withdraw platform fees (owner only)
+	 * @param amount The amount to withdraw in wei. Use 0 to withdraw all available balance.
+	 * @dev Allows owner to withdraw accumulated platform fees or any remaining balance
+	 */
+	function withdrawFees(uint256 amount) external onlyOwner nonReentrant {
+		uint256 balance = address(this).balance;
+
+		// If amount is 0, withdraw all
+		uint256 withdrawAmount = amount == 0 ? balance : amount;
+
+		if (withdrawAmount == 0) {
+			revert InvalidAmount();
+		}
+
+		if (withdrawAmount > balance) {
+			revert InsufficientBalance(withdrawAmount, balance);
+		}
+
+		(bool success, ) = payable(owner).call{value: withdrawAmount}("");
+		if (!success) {
+			revert WithdrawalFailed();
+		}
+
+		emit FeesWithdrawn(owner, withdrawAmount, balance - withdrawAmount);
+	}
+
+	// Events
+	event FeesWithdrawn(
+		address indexed recipient,
+		uint256 amount,
+		uint256 remainingBalance
+	);
+
+	event UnmatchedBetRefunded(
+		uint256 indexed gameweek,
+		uint256 indexed matchId,
+		address indexed bettor,
+		uint256 amount
+	);
+	event PlatformFeeUpdated(uint256 newFeeBps);
+
+	/**
+	 * @notice Refund an unmatched single bet (owner only). No platform fee retained.
+	 * @dev Marks the bet settled and refunds the full stake. Intended for matches that never got a second bettor.
+	 */
+	function refundUnmatchedBet(
+		uint256 gameweek,
+		uint256 matchId
+	) external onlyOwner nonReentrant {
+		if (settledMatches[gameweek][matchId]) {
+			revert MatchAlreadySettled(gameweek, matchId);
+		}
+
+		uint256 candidateBetId = 0;
+		uint256 count = 0;
+
+		for (uint256 i = 0; i < nextBetId; i++) {
+			Bet storage bet = bets[i];
+			if (
+				!bet.isSettled &&
+				bet.gameweek == gameweek &&
+				bet.matchId == matchId
+			) {
+				candidateBetId = i;
+				count++;
+				if (count > 1) {
+					revert MultipleBetsForMatch(gameweek, matchId, count);
+				}
+			}
+		}
+
+		if (count == 0) {
+			revert NoUnmatchedBet(gameweek, matchId);
+		}
+
+		Bet storage target = bets[candidateBetId];
+		target.isSettled = true;
+		target.isWinner = false;
+		settledMatches[gameweek][matchId] = true;
+
+		(bool success, ) = payable(target.bettor).call{value: target.amount}("");
+		if (!success) {
+			revert WithdrawalFailed();
+		}
+
+		emit BetSettled(candidateBetId, target.bettor, false, target.amount);
+		emit UnmatchedBetRefunded(gameweek, matchId, target.bettor, target.amount);
+	}
+
+	function _determineOutcome(
+		uint8 homeScore,
+		uint8 awayScore
+	) private pure returns (MatchOutcome) {
+		if (homeScore > awayScore) {
+			return MatchOutcome.HOME_WIN;
+		}
+		if (awayScore > homeScore) {
+			return MatchOutcome.AWAY_WIN;
+		}
+		return MatchOutcome.DRAW;
 	}
 }
 

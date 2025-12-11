@@ -6,6 +6,7 @@ import { WagmiProvider } from 'wagmi';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RainbowKitProvider } from '@rainbow-me/rainbowkit';
 import { wagmiConfig } from './lib/wagmi';
+import { NetworkProvider } from './contexts/NetworkContext';
 import '@rainbow-me/rainbowkit/styles.css';
 import Landing from "./pages/Landing";
 import Dashboard from "./pages/Dashboard";
@@ -24,24 +25,26 @@ const App = () => (
 	<WagmiProvider config={wagmiConfig}>
 		<QueryClientProvider client={queryClient}>
 			<RainbowKitProvider>
-				<TooltipProvider>
-					<Toaster />
-					<Sonner />
-					<BrowserRouter>
-						<Routes>
-							<Route path="/" element={<Landing />} />
-							<Route path="/app" element={<Dashboard />} />
-							<Route path="/create" element={<CreateMatch />} />
-							<Route path="/my-matches" element={<MyMatches />} />
-							<Route path="/leaderboard" element={<Leaderboard />} />
-							<Route path="/terms" element={<Terms />} />
-							<Route path="/privacy" element={<Privacy />} />
-							<Route path="/disclaimer" element={<Disclaimer />} />
-							{/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-							<Route path="*" element={<NotFound />} />
-						</Routes>
-					</BrowserRouter>
-				</TooltipProvider>
+				<NetworkProvider>
+					<TooltipProvider>
+						<Toaster />
+						<Sonner />
+						<BrowserRouter>
+							<Routes>
+								<Route path="/" element={<Landing />} />
+								<Route path="/app" element={<Dashboard />} />
+								<Route path="/create" element={<CreateMatch />} />
+								<Route path="/my-matches" element={<MyMatches />} />
+								<Route path="/leaderboard" element={<Leaderboard />} />
+								<Route path="/terms" element={<Terms />} />
+								<Route path="/privacy" element={<Privacy />} />
+								<Route path="/disclaimer" element={<Disclaimer />} />
+								{/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+								<Route path="*" element={<NotFound />} />
+							</Routes>
+						</BrowserRouter>
+					</TooltipProvider>
+				</NetworkProvider>
 			</RainbowKitProvider>
 		</QueryClientProvider>
 	</WagmiProvider>

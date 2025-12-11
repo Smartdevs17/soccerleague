@@ -1,6 +1,7 @@
 import dotenv from 'dotenv'
 import { startCronJob } from './services/cronService.js'
 import { connectDatabase } from './config/database.js'
+import { initializeContract, getNetworkType } from './services/contractService.js'
 import { logger } from './utils/logger.js'
 
 // Load environment variables
@@ -13,6 +14,16 @@ async function main() {
 		// Connect to MongoDB
 		await connectDatabase()
 		logger.info('✅ Connected to MongoDB')
+
+		// Initialize contracts
+		try {
+			initializeContract()
+			const networkType = getNetworkType()
+			logger.info(`✅ Contracts initialized for ${networkType.toUpperCase()}`)
+		} catch (error) {
+			logger.error('⚠️  Failed to initialize contracts:', error.message)
+			logger.error('   The service will continue but contract operations may fail')
+		}
 
 		// Start cron job
 		startCronJob()

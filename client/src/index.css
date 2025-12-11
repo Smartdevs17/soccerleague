@@ -138,3 +138,15 @@
   }
 }
 
+/* Hide RainbowKit's network selector dropdown - we use our custom NetworkToggle instead */
+[data-rk] button[aria-label*="Chain"] {
+  display: none !important;
+}
+
+/* Hide the chain selector button in ConnectButton */
+button[data-testid*="rk-chain-button"],
+button[aria-label*="chain"],
+button[aria-label*="Chain"] {
+  display: none !important;
+}
+

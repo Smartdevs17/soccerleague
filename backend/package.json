@@ -8,7 +8,8 @@
 		"start": "node src/index.js",
 		"dev": "node --watch src/index.js",
 		"test": "echo \"Error: no test specified\" && exit 1",
-		"test:flow": "node src/scripts/test-full-flow.js"
+		"test:flow": "node src/scripts/test-full-flow.js",
+		"test:backend": "node src/scripts/test-backend-integration.js"
 	},
 	"keywords": [
 		"oracle",

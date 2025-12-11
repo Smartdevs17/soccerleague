@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity ^0.8.19;
+pragma solidity ^0.8.20;
 
 import {FunctionsClient} from "@chainlink/contracts/src/v0.8/functions/v1_0_0/FunctionsClient.sol";
 import {ConfirmedOwner} from "@chainlink/contracts/src/v0.8/shared/access/ConfirmedOwner.sol";
@@ -20,8 +20,19 @@ contract ResultsConsumer is FunctionsClient, ConfirmedOwner {
 	uint32 public s_callbackGasLimit; // Gas limit for callback execution
 	uint16 public s_requestConfirmations; // Number of confirmations required
 
+	// Score guardrail
+	uint8 public constant MAX_SCORE = 99;
+
+	// Reentrancy guard (minimal, avoids external dependency)
+	uint256 private constant _NOT_ENTERED = 1;
+	uint256 private constant _ENTERED = 2;
+	uint256 private _status = _NOT_ENTERED;
+
 	// Access control - authorized contracts that can request results
 	mapping(address => bool) public authorizedCallers;
+	
+	// PredictionContract address for automatic settlement
+	address public predictionContract;
 
 	// Request tracking
 	mapping(bytes32 => MatchRequest) public s_requests; // Maps request ID to match request data
@@ -83,6 +94,11 @@ contract ResultsConsumer is FunctionsClient, ConfirmedOwner {
 	error UnauthorizedCaller(address caller);
 	error InvalidGameweek();
 	error InvalidMatchId();
+	error ResultAlreadySet(uint256 gameweek, uint256 matchId);
+	error InvalidScore();
+	error InvalidStatus();
+	error WithdrawalFailed();
+	error InsufficientBalance(uint256 requested, uint256 available);
 
 	/**
 	 * @notice Constructor
@@ -152,6 +168,44 @@ contract ResultsConsumer is FunctionsClient, ConfirmedOwner {
 	}
 
 	/**
+	 * @notice Manually set match result (owner only - fallback when Chainlink Functions fails)
+	 */
+	function setResultManually(
+		uint256 gameweek,
+		uint256 matchId,
+		uint8 homeScore,
+		uint8 awayScore,
+		string memory status
+	) external onlyOwner {
+		_storeOutcome(gameweek, matchId, homeScore, awayScore, status);
+		emit ResultManuallySet(gameweek, matchId, homeScore, awayScore, status, msg.sender);
+	}
+
+	/**
+	 * @notice Set result from an authorized backend or oracle (authorized caller or owner)
+	 * @dev Backend address should be added via addAuthorizedCaller.
+	 *      Automatically triggers settlement in PredictionContract if configured.
+	 */
+	function setResultFromBackend(
+		uint256 gameweek,
+		uint256 matchId,
+		uint8 homeScore,
+		uint8 awayScore,
+		string calldata status
+	) external {
+		if (!authorizedCallers[msg.sender] && msg.sender != owner()) {
+			revert UnauthorizedCaller(msg.sender);
+		}
+		_storeOutcome(gameweek, matchId, homeScore, awayScore, status);
+		emit ResultManuallySet(gameweek, matchId, homeScore, awayScore, status, msg.sender);
+		
+		// Automatically trigger settlement if PredictionContract is set
+		if (predictionContract != address(0)) {
+			_autoSettleMatch(gameweek, matchId);
+		}
+	}
+
+	/**
 	 * @notice Callback function called by Chainlink Functions when request is fulfilled
 	 * @param requestId The request ID
 	 * @param response The response data from Chainlink Functions
@@ -196,7 +250,13 @@ contract ResultsConsumer is FunctionsClient, ConfirmedOwner {
 		}
 
 		// Store the outcome
-		gameOutcomes[request.gameweek][request.matchId] = outcome;
+		_storeOutcome(
+			request.gameweek,
+			request.matchId,
+			outcome.homeScore,
+			outcome.awayScore,
+			outcome.status
+		);
 
 		emit ResultFulfilled(
 			requestId,
@@ -206,6 +266,11 @@ contract ResultsConsumer is FunctionsClient, ConfirmedOwner {
 			outcome.awayScore,
 			outcome.status
 		);
+
+		// Automatically trigger settlement if PredictionContract is set
+		if (predictionContract != address(0)) {
+			_autoSettleMatch(request.gameweek, request.matchId);
+		}
 	}
 
 	/**
@@ -259,7 +324,7 @@ contract ResultsConsumer is FunctionsClient, ConfirmedOwner {
 		}
 
 		// Result is valid if we have a timestamp
-		bool exists = timestamp > 0;
+		bool exists = timestamp > 0 && homeScore <= MAX_SCORE && awayScore <= MAX_SCORE;
 
 		return MatchOutcome({
 			homeScore: homeScore,
@@ -395,6 +460,46 @@ contract ResultsConsumer is FunctionsClient, ConfirmedOwner {
 	}
 
 	/**
+	 * @notice Set PredictionContract address for automatic settlement (owner only)
+	 * @param _predictionContract Address of PredictionContract
+	 */
+	function setPredictionContract(address _predictionContract) external onlyOwner {
+		predictionContract = _predictionContract;
+		emit PredictionContractSet(_predictionContract);
+	}
+
+	/**
+	 * @notice Automatically trigger settlement in PredictionContract
+	 * @dev Internal function called when result is set
+	 *      Does not revert if settlement fails (e.g., no bets, already settled)
+	 *      Settlement happens automatically - no authorization needed!
+	 */
+	function _autoSettleMatch(uint256 gameweek, uint256 matchId) internal {
+		if (predictionContract == address(0)) {
+			return;
+		}
+
+		// Call PredictionContract.settleMatch() automatically
+		// settleMatch() is public - anyone can call it, no authorization needed
+		// This automatically:
+		// 1. Distributes winnings to winners
+		// 2. Keeps platform fee in contract
+		// 3. Handles all payouts
+		(bool success, bytes memory returnData) = predictionContract.call(
+			abi.encodeWithSignature("settleMatch(uint256,uint256)", gameweek, matchId)
+		);
+
+		// Don't revert if settlement fails (e.g., no bets, already settled)
+		// This allows result submission to succeed even if there are no bets
+		emit AutoSettlementTriggered(gameweek, matchId, success);
+		
+		if (!success && returnData.length > 0) {
+			// Log error but don't revert
+			// Common reasons: MatchAlreadySettled, MatchNotFulfilled, no bets
+		}
+	}
+
+	/**
 	 * @notice Update subscription ID
 	 * @param subscriptionId New subscription ID
 	 */
@@ -441,6 +546,34 @@ contract ResultsConsumer is FunctionsClient, ConfirmedOwner {
 	}
 
 	/**
+	 * @notice Withdraw ETH held by this contract (owner only)
+	 * @dev Amount 0 withdraws full balance. Non-reentrant.
+	 */
+	function withdrawFunds(uint256 amount) external onlyOwner nonReentrant {
+		uint256 balance = address(this).balance;
+		uint256 withdrawAmount = amount == 0 ? balance : amount;
+		if (withdrawAmount > balance) {
+			revert InsufficientBalance(withdrawAmount, balance);
+		}
+		(bool success, ) = payable(owner()).call{value: withdrawAmount}("");
+		if (!success) {
+			revert WithdrawalFailed();
+		}
+		emit FundsWithdrawn(owner(), withdrawAmount, balance - withdrawAmount);
+	}
+
+	event FundsWithdrawn(address indexed recipient, uint256 amount, uint256 remaining);
+
+	modifier nonReentrant() {
+		if (_status == _ENTERED) {
+			revert WithdrawalFailed();
+		}
+		_status = _ENTERED;
+		_;
+		_status = _NOT_ENTERED;
+	}
+
+	/**
 	 * @notice Get request details
 	 * @param requestId The request ID
 	 * @return request MatchRequest struct
@@ -474,4 +607,48 @@ contract ResultsConsumer is FunctionsClient, ConfirmedOwner {
 		}
 		return string(buffer);
 	}
+
+	function _storeOutcome(
+		uint256 gameweek,
+		uint256 matchId,
+		uint8 homeScore,
+		uint8 awayScore,
+		string memory status
+	) internal {
+		if (gameweek == 0) {
+			revert InvalidGameweek();
+		}
+		if (matchId == 0) {
+			revert InvalidMatchId();
+		}
+		if (gameOutcomes[gameweek][matchId].exists) {
+			revert ResultAlreadySet(gameweek, matchId);
+		}
+		if (homeScore > MAX_SCORE || awayScore > MAX_SCORE) {
+			revert InvalidScore();
+		}
+		bytes memory statusBytes = bytes(status);
+		if (statusBytes.length == 0 || statusBytes.length > 10) {
+			revert InvalidStatus();
+		}
+
+		gameOutcomes[gameweek][matchId] = MatchOutcome({
+			homeScore: homeScore,
+			awayScore: awayScore,
+			status: status,
+			timestamp: block.timestamp,
+			exists: true
+		});
+	}
+
+	event ResultManuallySet(
+		uint256 indexed gameweek,
+		uint256 indexed matchId,
+		uint8 homeScore,
+		uint8 awayScore,
+		string status,
+		address setBy
+	);
+	event PredictionContractSet(address indexed predictionContract);
+	event AutoSettlementTriggered(uint256 indexed gameweek, uint256 indexed matchId, bool success);
 }

@@ -2,6 +2,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { Trophy } from 'lucide-react';
 import { ConnectButton } from '@rainbow-me/rainbowkit';
 import { useAccount } from 'wagmi';
+import { NetworkToggle } from './NetworkToggle';
 
 const Navbar = () => {
   const location = useLocation();
@@ -58,6 +59,8 @@ const Navbar = () => {
           </div>
 
           <div className="flex items-center gap-2">
+            <NetworkToggle />
+            {/* RainbowKit ConnectButton - network selector hidden via CSS in index.css */}
             <ConnectButton />
           </div>
         </div>

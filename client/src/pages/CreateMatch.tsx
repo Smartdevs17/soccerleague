@@ -127,7 +127,7 @@ const CreateMatch = () => {
         // Show toast only once - placeBet will handle MetaMask confirmation
         toast.info('Please confirm the transaction in MetaMask...', {
           id: 'confirm-tx', // Use ID to prevent duplicates
-          duration: 10000,
+          duration: 60000, // 60 seconds to match the timeout
         });
         
         hash = await placeBet(gameweek, matchId, contractPrediction, stake);
