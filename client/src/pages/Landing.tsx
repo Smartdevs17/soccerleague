@@ -458,23 +458,29 @@ const Landing = () => {
       {/* CTA */}
       <section className="py-20">
         <div className="container mx-auto px-4">
-          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary to-accent text-white p-12 shadow-2xl">
-            <div className="absolute inset-0 opacity-20 bg-[radial-gradient(circle_at_center,white,transparent_55%)]" />
-            <div className="relative grid lg:grid-cols-2 gap-10 items-center">
-              <div className="space-y-4">
-                <Badge className="bg-white/20 text-white border-white/20">Ready to play?</Badge>
-                <h2 className="text-3xl lg:text-4xl font-bold">
+          <div className="relative overflow-hidden rounded-[32px] border border-border bg-gradient-to-br from-[#0b1224] via-[#0d1a35] to-[#0f2447] text-white shadow-2xl">
+            <div
+              className="absolute inset-0 opacity-70 bg-[radial-gradient(circle_at_20%_20%,rgba(96,165,250,0.25),transparent_45%),radial-gradient(circle_at_80%_0%,rgba(52,211,153,0.25),transparent_40%),radial-gradient(circle_at_50%_100%,rgba(250,204,21,0.12),transparent_50%)]"
+              aria-hidden
+            />
+            <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=1600&q=80')] opacity-10 bg-cover bg-center" />
+            <div className="relative grid lg:grid-cols-[1.1fr_0.9fr] gap-10 items-center p-12 lg:p-14">
+              <div className="space-y-5">
+                <Badge className="bg-white/10 text-white border-white/20 shadow-lg shadow-primary/30">
+                  Matchday ready
+                </Badge>
+                <h2 className="text-3xl lg:text-4xl font-bold leading-tight">
                   Enter the pitch and feel the rush of live betting.
                 </h2>
-                <p className="text-lg text-white/85">
-                  Connect your wallet, pick a fixture, and back your instincts. The stadium is
-                  waiting.
+                <p className="text-lg text-white/85 max-w-2xl">
+                  Stadium energy, on-chain speed. Choose the fixture, back your instincts, and watch
+                  payouts hit the moment the whistle blows.
                 </p>
                 <div className="flex flex-col sm:flex-row gap-3">
                   <Button
                     size="lg"
                     onClick={() => navigate('/app')}
-                    className="bg-white text-primary hover:bg-white/90"
+                    className="bg-primary text-primary-foreground hover:bg-primary/90 shadow-lg shadow-primary/30"
                   >
                     <Play className="w-5 h-5 mr-2" />
                     Get started now
@@ -483,31 +489,70 @@ const Landing = () => {
                     size="lg"
                     variant="outline"
                     onClick={() => navigate('/leaderboard')}
-                    className="border-white text-white hover:bg-white/10"
+                    className="border-white/60 text-white hover:bg-white/10"
                   >
                     <TrendingUp className="w-5 h-5 mr-2" />
                     View leaderboard
                   </Button>
                 </div>
+
+                <div className="grid grid-cols-2 gap-3 pt-4 max-w-xl">
+                  <div className="rounded-2xl border border-white/15 bg-white/10 backdrop-blur p-4">
+                    <div className="text-xs uppercase tracking-wide text-white/70">Next up</div>
+                    <div className="font-semibold">Liverpool vs Man City</div>
+                    <div className="text-xs text-white/70 mt-1">Sun · 18:30 GMT</div>
+                  </div>
+                  <div className="rounded-2xl border border-white/15 bg-white/10 backdrop-blur p-4">
+                    <div className="text-xs uppercase tracking-wide text-white/70">Hot market</div>
+                    <div className="font-semibold">Over 2.5 goals</div>
+                    <div className="text-xs text-white/70 mt-1">3.1x early odds</div>
+                  </div>
+                </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div className="rounded-2xl bg-white/10 p-4 backdrop-blur border border-white/20">
-                  <div className="text-sm text-white/80">Upcoming</div>
-                  <div className="font-semibold text-white">Liverpool vs Man City</div>
-                  <div className="text-xs text-white/70 mt-1">Sun · 18:30 GMT</div>
-                </div>
-                <div className="rounded-2xl bg-white/10 p-4 backdrop-blur border border-white/20">
-                  <div className="text-sm text-white/80">Trending market</div>
-                  <div className="font-semibold text-white">Over 2.5 goals</div>
-                  <div className="text-xs text-white/70 mt-1">3.1x early odds</div>
-                </div>
-                <div className="col-span-2 rounded-2xl bg-white/10 p-5 backdrop-blur border border-white/20 flex items-center justify-between">
-                  <div>
-                    <div className="text-sm text-white/80">Hot streak</div>
-                    <div className="text-lg font-semibold">12 straight wins</div>
+              <div className="relative">
+                <div className="absolute -left-10 -top-12 w-40 h-40 bg-primary/30 rounded-full blur-3xl" />
+                <div className="absolute -right-12 -bottom-16 w-44 h-44 bg-accent/30 rounded-full blur-3xl" />
+                <div className="relative rounded-3xl border border-white/15 bg-white/5 backdrop-blur-xl p-6 shadow-2xl">
+                  <div className="flex items-center justify-between mb-5">
+                    <div>
+                      <p className="text-xs uppercase tracking-wide text-white/70">Live insight</p>
+                      <h3 className="text-xl font-semibold">Momentum meter</h3>
+                    </div>
+                    <Badge variant="secondary" className="bg-white/10 text-white border-white/10">
+                      78&apos;
+                    </Badge>
                   </div>
-                  <ArrowRight className="w-5 h-5" />
+
+                  <div className="space-y-3">
+                    {[
+                      { label: 'Home pressure', value: '72%', color: 'from-primary/70 to-primary' },
+                      { label: 'Away pressure', value: '61%', color: 'from-accent/70 to-accent' },
+                      { label: 'Expected goals (xG)', value: '1.9 vs 1.3', color: 'from-white/40 to-white/60' },
+                    ].map((item) => (
+                      <div key={item.label} className="rounded-xl border border-white/10 bg-white/5 p-4">
+                        <div className="flex items-center justify-between text-sm text-white/80">
+                          <span>{item.label}</span>
+                          <span className="font-semibold text-white">{item.value}</span>
+                        </div>
+                        <div className="mt-2 h-2 w-full rounded-full bg-white/10 overflow-hidden">
+                          <div
+                            className={`h-full w-[70%] rounded-full bg-gradient-to-r ${item.color}`}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="mt-6 flex items-center justify-between text-sm text-white/80">
+                    <div className="flex items-center gap-2">
+                      <ArrowRight className="w-4 h-4" />
+                      <span>Live odds updating every minute</span>
+                    </div>
+                    <div className="text-xs px-2 py-1 rounded-full bg-white/10 border border-white/15">
+                      Auto-settle
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
