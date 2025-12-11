@@ -2,72 +2,139 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Definition of the design system. All colors, gradients, fonts, etc should be defined here. 
-All colors MUST be HSL.
-*/
+/* @import "tailwindcss";
+@import "tw-animate-css"; */
 
-@layer base {
-  :root {
-    --background: 220 15% 8%;
-    --foreground: 210 100% 98%;
+@custom-variant dark (&:is(.dark *));
 
-    --card: 220 20% 12%;
-    --card-foreground: 210 100% 98%;
+:root {
+  /* Updated color palette for premium sports betting aesthetic */
+  --background: 220 15% 8%;
+  --foreground: 210 100% 98%;
 
-    --popover: 220 25% 10%;
-    --popover-foreground: 210 100% 98%;
+  --card: 220 20% 12%;
+  --card-foreground: 210 100% 98%;
 
-    /* Base Blue - Primary brand color */
-    --primary: 221 83% 53%;
-    --primary-foreground: 0 0% 100%;
-    --primary-glow: 221 90% 65%;
+  --popover: 220 25% 10%;
+  --popover-foreground: 210 100% 98%;
 
-    /* Success Green */
-    --success: 142 76% 36%;
-    --success-foreground: 0 0% 100%;
-    --success-glow: 142 76% 50%;
+  /* Primary Blue - Premium brand color */
+  --primary: 221 83% 53%;
+  --primary-foreground: 0 0% 100%;
+  --primary-glow: 221 90% 65%;
 
-    /* Error Red */
-    --error: 0 72% 51%;
-    --error-foreground: 0 0% 100%;
+  /* Accent Gold - Complementary color */
+  --accent: 45 95% 48%;
+  --accent-foreground: 220 15% 8%;
 
-    --secondary: 220 20% 18%;
-    --secondary-foreground: 210 100% 98%;
+  /* Success Green */
+  --secondary: 142 76% 36%;
+  --secondary-foreground: 0 0% 100%;
 
-    --muted: 220 15% 20%;
-    --muted-foreground: 217 10% 60%;
+  /* Muted grays */
+  --muted: 220 15% 20%;
+  --muted-foreground: 217 10% 60%;
 
-    --accent: 271 81% 56%;
-    --accent-foreground: 0 0% 100%;
+  --border: 220 20% 20%;
+  --input: 220 20% 18%;
+  --ring: 221 83% 53%;
 
-    --destructive: 0 72% 51%;
-    --destructive-foreground: 0 0% 100%;
+  --radius: 0.75rem;
 
-    --border: 220 20% 20%;
-    --input: 220 20% 18%;
-    --ring: 221 83% 53%;
+  /* Chart colors */
+  --chart-1: 221 83% 53%;
+  --chart-2: 45 95% 48%;
+  --chart-3: 142 76% 36%;
+  --chart-4: 0 72% 51%;
+  --chart-5: 271 81% 56%;
 
-    --radius: 0.75rem;
+  /* Sidebar */
+  --sidebar: 220 20% 12%;
+  --sidebar-foreground: 210 100% 98%;
+  --sidebar-primary: 221 83% 53%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-accent: 45 95% 48%;
+  --sidebar-accent-foreground: 220 15% 8%;
+  --sidebar-border: 220 20% 20%;
+  --sidebar-ring: 221 83% 53%;
+}
 
-    /* Custom tokens for gaming UI */
-    --gradient-primary: linear-gradient(135deg, hsl(221 83% 53%), hsl(271 81% 56%));
-    --gradient-success: linear-gradient(135deg, hsl(142 76% 36%), hsl(142 76% 50%));
-    --gradient-card: linear-gradient(180deg, hsl(220 20% 12%), hsl(220 25% 10%));
-    
-    --shadow-glow: 0 0 30px hsl(221 83% 53% / 0.3);
-    --shadow-success: 0 0 30px hsl(142 76% 50% / 0.3);
-    --shadow-card: 0 10px 40px hsl(220 100% 0% / 0.5);
-    
-    --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  }
+.dark {
+  /* Dark mode colors */
+  --background: 220 15% 8%;
+  --foreground: 210 100% 98%;
+  --card: 220 20% 12%;
+  --card-foreground: 210 100% 98%;
+  --popover: 220 25% 10%;
+  --popover-foreground: 210 100% 98%;
+  --primary: 221 83% 53%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 142 76% 36%;
+  --secondary-foreground: 0 0% 100%;
+  --muted: 220 15% 20%;
+  --muted-foreground: 217 10% 60%;
+  --accent: 45 95% 48%;
+  --accent-foreground: 220 15% 8%;
+  --border: 220 20% 20%;
+  --input: 220 20% 18%;
+  --ring: 221 83% 53%;
+  --sidebar: 220 20% 12%;
+  --sidebar-foreground: 210 100% 98%;
+  --sidebar-primary: 221 83% 53%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-accent: 45 95% 48%;
+  --sidebar-accent-foreground: 220 15% 8%;
+  --sidebar-border: 220 20% 20%;
+  --sidebar-ring: 221 83% 53%;
+}
+
+@theme inline {
+  --font-sans: "Geist", "Geist Fallback";
+  --font-mono: "Geist Mono", "Geist Mono Fallback";
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+  --color-popover: hsl(var(--popover));
+  --color-popover-foreground: hsl(var(--popover-foreground));
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+  --color-destructive: 0 72% 51%;
+  --color-destructive-foreground: 0 0% 100%;
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+  --color-chart-1: hsl(var(--chart-1));
+  --color-chart-2: hsl(var(--chart-2));
+  --color-chart-3: hsl(var(--chart-3));
+  --color-chart-4: hsl(var(--chart-4));
+  --color-chart-5: hsl(var(--chart-5));
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-sidebar: hsl(var(--sidebar));
+  --color-sidebar-foreground: hsl(var(--sidebar-foreground));
+  --color-sidebar-primary: hsl(var(--sidebar-primary));
+  --color-sidebar-primary-foreground: hsl(var(--sidebar-primary-foreground));
+  --color-sidebar-accent: hsl(var(--sidebar-accent));
+  --color-sidebar-accent-foreground: hsl(var(--sidebar-accent-foreground));
+  --color-sidebar-border: hsl(var(--sidebar-border));
+  --color-sidebar-ring: hsl(var(--sidebar-ring));
 }
 
 @layer base {
   * {
-    @apply border-border;
+    @apply border-border outline-ring/50;
   }
-
   body {
     @apply bg-background text-foreground;
   }
 }
+
